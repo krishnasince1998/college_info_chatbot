@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .attendance-container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .attendance-list {
+            margin-top: 20px;
+        }
+
+        .attendance-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="attendance-container">
+        <h1>Student Attendance</h1>
+        <div class="attendance-list" id="attendance-list">
+            <!-- Attendance details will be dynamically added here -->
+        </div>
+    </div>
+<script>
+    <script>
+    async function fetchAttendance() {
+        const response = await fetch('/show_attendance');
+        if (!response.ok) {
+            console.error('Failed to fetch attendance data.');
+            return;
+        }
+        const data = await response.json();
+        displayAttendance(data);
+    }
+
+    function displayAttendance(data) {
+        const attendanceList = document.getElementById('attendance-list');
+        attendanceList.innerHTML = ''; // Clear existing content
+
+        if (data.success) {
+            const attendanceData = data.message;
+            Object.keys(attendanceData).forEach(month => {
+                const status = attendanceData[month];
+                const attendanceItem = document.createElement('div');
+                attendanceItem.classList.add('attendance-item');
+                attendanceItem.textContent = `${month}: ${status}`;
+                attendanceList.appendChild(attendanceItem);
+            });
+        } else {
+            const noDataMessage = document.createElement('div');
+            noDataMessage.textContent = 'Student attendance not found.';
+            attendanceList.appendChild(noDataMessage);
+        }
+    }
+
+    // Fetch attendance data when the page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchAttendance();
+    });
+</script>
+
+</script>
+</body>
+</html>

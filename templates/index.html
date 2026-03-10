@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Admission Chatbot</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            animation: fadeOut 1s ease forwards;
+            animation-delay: 2s;
+        }
+
+        .loading-screen .spinner {
+            width: 50px;
+            height: 50px;
+            border: 8px solid rgba(0, 0, 0, 0.1);
+            border-top-color: #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        .chat-container {
+            width: 600px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+            position: relative;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-100%); }
+            to { transform: translateY(0); }
+        }
+
+        .chat-header {
+            background: #007bff;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            animation: fadeInHeader 1s ease-in;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeInHeader {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .chat-box {
+            flex: 1;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-item {
+            margin: 10px 0;
+            padding: 10px 15px;
+            border-radius: 20px;
+            word-wrap: break-word;
+            overflow: hidden;
+            animation: slideInMessage 0.3s ease-out;
+        }
+
+        @keyframes slideInMessage {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: #007bff;
+            color: white;
+        }
+
+        .bot-message {
+            align-self: flex-start;
+            background-color: #28a745;
+            color: white;
+        }
+
+        .input-container {
+            display: flex;
+            border-top: 1px solid #ddd;
+            animation: fadeIn 0.5s;
+        }
+
+        select, input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            outline: none;
+            font-size: 16px;
+        }
+
+        button {
+            width: 60px;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            animation: buttonBounce 1s infinite;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        @keyframes buttonBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(120deg, #ff4081, #81d4fa, #80cbc4, #ffab40);
+            background-size: 600% 600%;
+            animation: gradient 15s ease infinite;
+            z-index: 0;
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            z-index: 0;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+
+        .typing-indicator .dot {
+            width: 8px;
+            height: 8px;
+            background: #28a745;
+            border-radius: 50%;
+            margin-right: 4px;
+            animation: typing 1.5s infinite;
+        }
+
+        @keyframes typing {
+            0% { transform: translateY(0); opacity: 0.6; }
+            50% { transform: translateY(-3px); opacity: 1; }
+            100% { transform: translateY(0); opacity: 0.6; }
+        }
+
+        .typing-indicator .dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator .dot:nth-child(3) { animation-delay: 0.4s; }
+
+
+
+    </style>
+</head>
+<body>
+    <div class="loading-screen">
+        <div class="spinner"></div>
+    </div>
+    <div class="background"></div>
+    <div class="overlay"></div>
+    <div class="chat-container">
+        <div class="chat-header">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="white" style="margin-right: 10px;">
+                <path d="M12 2C6.48 2 2 5.58 2 10c0 2.65 1.51 5.06 4 6.6V22l4-3.2h4l4 3.2v-5.4c2.49-1.54 4-3.95 4-6.6 0-4.42-4.48-8-10-8zm.5 12h-1v-1h1v1zm0-2h-1V7h1v5z"/>
+            </svg>
+            Chatbot For College Admission
+        </div>
+        <div class="chat-box" id="chat-box"></div>
+        <div class="input-container">
+            <select id="user-action" onchange="handleActionChange()">
+                <option value="">Select an option</option>
+                <option value="fees">View Fees</option>
+                <option value="courses">View Courses</option>
+                <option value="subjects">View Subjects</option>
+                <option value="library">Library</option>
+                <option value="annual-report">Annual Report</option>
+                <option value="events-activities">Events & Activities</option>
+                <option value="dtss-videos">DTSS Videos</option>
+                <option value="annual-inspection">Annual Inspection</option>
+            </select>
+            <input type="text" id="user-input" placeholder="Type your message...">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+    <script>
+        const courses = {
+            'b.com.': ['Commerce', '3 years'],
+            'b.b.i.': ['Banking & Insurance', '3 years'],
+            'b.m.s.': ['Management Studies', '3 years'],
+            'b.a.f.': ['Accounting & Finance', '3 years'],
+            'b.sc.i.t.': ['Information Technology', '3 years'],
+            'm.com.(management group)': ['Management', '2 years'],
+            'm.com.(accountancy group)': ['Accountancy', '2 years'],
+            'm.sc.i.t.': ['Information Technology', '2 years'],
+            'm.phil.': ['Philosophy', '2 years'],
+            'ph.d.': ['Doctorate', '3-5 years']
+        };
+
+        function handleActionChange() {
+            const selectedAction = document.getElementById('user-action').value;
+            const chatBox = document.getElementById('chat-box');
+            const inputContainer = document.querySelector('.input-container');
+
+            // Remove existing course dropdown if it exists
+            const existingCourseDropdown = document.getElementById('select-course');
+            if (existingCourseDropdown) {
+                inputContainer.removeChild(existingCourseDropdown);
+            }
+
+            if (selectedAction === 'subjects' || selectedAction === 'faculties') {
+                chatBox.innerHTML = '';
+                const selectCourse = document.createElement('select');
+                selectCourse.id = 'select-course';
+                selectCourse.innerHTML = '<option value="">Select a course</option>';
+
+                Object.keys(courses).forEach(course => {
+                    const option = document.createElement('option');
+                    option.value = course;
+                    option.textContent = course;
+                    selectCourse.appendChild(option);
+                });
+
+                const notification = document.createElement('div');
+                notification.textContent = selectedAction === 'subjects' ? 'Please select a course to view subjects:' : 'Please select a course to view faculties:';
+                chatBox.appendChild(notification);
+
+                inputContainer.insertBefore(selectCourse, inputContainer.children[1]);
+
+                selectCourse.addEventListener('change', function() {
+                    const selectedCourse = selectCourse.value;
+                    if (selectedCourse !== '') {
+                        sendMessage(selectedCourse);
+                    }
+                });
+            } else if (selectedAction !== '') {
+                sendMessage(selectedAction);
+            }
+        }
+
+        async function sendMessage(message) {
+            const userInput = document.getElementById('user-input').value.trim();
+            let finalMessage = message || userInput;
+
+            if (finalMessage === '') return;
+
+            document.getElementById('user-input').value = '';
+
+            const chatBox = document.getElementById('chat-box');
+            const messageClass = message ? 'bot-message' : 'user-message';
+
+            chatBox.innerHTML += `<div class="message-item ${messageClass}">${finalMessage}</div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Add typing indicator
+            const typingIndicator = document.createElement('div');
+            typingIndicator.className = 'typing-indicator';
+            typingIndicator.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            chatBox.appendChild(typingIndicator);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Simulate delay
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            // Remove typing indicator
+            chatBox.removeChild(typingIndicator);
+
+            // Check if the message is a request for a URL
+            if (finalMessage.toLowerCase().startsWith('link:')) {
+                const url = finalMessage.substring(5).trim();
+                chatBox.innerHTML += `<div class="message-item bot-message"><a href="${url}" target="_blank">${url}</a></div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+                return;
+            }
+
+            // Check for other specific actions like opening links
+            if (finalMessage.toLowerCase() === 'library') {
+                window.open('https://sites.google.com/sanskarsarjan.org/dtsslrc/home', '_blank'); // Open library link in a new tab
+                return;
+            } else if (finalMessage.toLowerCase() === 'annual-report') {
+                window.open('https://sites.google.com/sanskarsarjan.org/dtsslrc/institutional-repository/annual-reports', '_blank'); // Open annual report link in a new tab
+                return;
+            } else if (finalMessage.toLowerCase() === 'events-activities') {
+                window.open('https://sites.google.com/sanskarsarjan.org/dtsslrc/events-activities', '_blank'); // Open events & activities link in a new tab
+                return;
+            } else if (finalMessage.toLowerCase() === 'dtss-videos') {
+                window.open('https://sites.google.com/sanskarsarjan.org/dtsslrc/institutional-repository/dtss-videos', '_blank'); // Open DTSS videos link in a new tab
+                return;
+            } else if (finalMessage.toLowerCase() === 'annual-inspection') {
+                window.open('https://sites.google.com/sanskarsarjan.org/dtsslrc/institutional-repository/committee-visits', '_blank'); // Open annual inspection link in a new tab
+                return;
+            }
+
+            // Send the message to the server for processing
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: finalMessage }),
+            });
+
+            const data = await response.json();
+            chatBox.innerHTML += `<div class="message-item bot-message">${data.response}</div>`;
+
+            if (data.details) {
+                chatBox.innerHTML += `<div class="message-item bot-message">${data.details}</div>`;
+            }
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        document.getElementById('user-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Initial greeting message
+        window.onload = function() {
+            const chatBox = document.getElementById('chat-box');
+            const greetingMessage = document.createElement('div');
+            greetingMessage.classList.add('message-item', 'bot-message');
+            greetingMessage.textContent = 'Hello! How can I assist you with your college admission?';
+            chatBox.appendChild(greetingMessage);
+        }
+    </script>
+</body>
+</html>
